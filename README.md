@@ -21,18 +21,18 @@ For input h, gate G, up U and down D, SwiGLU computes D[(Uh) ⊙ SiLU(Gh)]. The 
 
 Let $h\in\mathbb{R}^{n}$ denote the input, with gate and up projections $G,U\in\mathbb{R}^{m\times n}$ and down projection $D\in\mathbb{R}^{n\times m}$.
 
-$$
+```math
 a=Gh,\qquad c=Uh,\qquad \sigma(x)=\frac{1}{1+e^{-x}}.
-$$
+```
 
 The original SwiGLU and its residual output are
 
-$$
+```math
 F(h)=D\left[c\odot\mathrm{SiLU}(a)\right],
 \qquad
 Y(t)=h+tD\left[\frac{ac}{1+e^{-ta}}\right],
 \qquad F(h)=Y(1)-h.
-$$
+```
 
 The following seventeen formulations use auxiliary closed-form solutions for the full path, with SwiGLU recovered at $t=1$. Products, powers, divisions and scalar functions applied to vectors are componentwise; multiplication by a matrix denotes matrix-vector multiplication. A scalar constant added to a vector is broadcast to every component. Matrix functions in forms 16 and 17 are matrix functions of the diagonal matrix $A$. The underlying derivations are omitted.
 
@@ -42,169 +42,169 @@ Each reconstruction is exact in real arithmetic under the stated conditions. The
 
 **Closed-form solution**
 
-$$
+```math
 v(t)=\frac{a}{2}\tanh\left(\frac{ta}{2}\right).
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[c\left(\frac{a}{2}+v(t)\right)\right].
-$$
+```
 
 ### 2. Weighted quadratic representation
 
 **Closed-form solution**
 
-$$
+```math
 w(t)=\frac{ac}{1+e^{-ta}}.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tDw(t).
-$$
+```
 
 ### 3. Affine linear representation
 
 **Closed-form solution**
 
-$$
+```math
 r(t)=1+e^{-ta}.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[\frac{ac}{r(t)}\right].
-$$
+```
 
 ### 4. Constant forcing representation
 
 **Closed-form solution**
 
-$$
+```math
 p(t)=-ta.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[\frac{ac}{1+e^{p(t)}}\right].
-$$
+```
 
 ### 5. Logarithmic representation
 
 **Closed-form solution**
 
-$$
+```math
 q(t)=\log\left(1+e^{-ta}\right).
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[ac\,e^{-q(t)}\right].
-$$
+```
 
 ### 6. Cubic nonlinear representation
 
 **Closed-form solution**
 
-$$
+```math
 s(t)=\frac{1}{\sqrt{1+e^{-ta}}}.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[ac\,s^2(t)\right].
-$$
+```
 
 ### 7. Trigonometric representation
 
 **Closed-form solution**
 
-$$
+```math
 \theta(t)=2\arctan\left(e^{ta/2}\right).
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+\frac{t}{2}D\left[ac\left(1-\cos\theta(t)\right)\right].
-$$
+```
 
 ### 8. Conservative quadratic representation
 
 **Closed-form solution**
 
-$$
+```math
 \begin{aligned}
 x(t)&=\tanh\left(\frac{ta}{2}\right),\\
 y(t)&=\frac{1}{\cosh(ta/2)}.
 \end{aligned}
-$$
+```
 
 **Invariant**
 
-$$
+```math
 x^2(t)+y^2(t)=1.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+\frac{t}{2}D\left[ac(1+x(t))\right].
-$$
+```
 
 ### 9. Square-root hyperbolic representation
 
 **Closed-form solution**
 
-$$
+```math
 u(t)=\sinh\left(\frac{ta}{2}\right).
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+\frac{t}{2}D\left[ac\left(1+
 \frac{u(t)}{\sqrt{1+u^2(t)}}\right)\right].
-$$
+```
 
 ### 10. Autonomous quadratic representation
 
 **Closed-form solution**
 
-$$
+```math
 \begin{aligned}
 z(t)&=\frac{a}{2}\tanh\left(\frac{ta}{2}\right),\\
 p(t)&=\frac{a^2}{4\cosh^2(ta/2)}.
 \end{aligned}
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[c\left(\frac{a}{2}+z(t)\right)\right].
-$$
+```
 
 ### 11. Second-order quadratic representation
 
 **Closed-form solution**
 
-$$
+```math
 p_0=\frac{a^2}{4},\qquad
 p(t)=\frac{p_0}{\cosh^2(ta/2)}.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[c\left(\frac{a}{2}+\sqrt{p_0-p(t)}\right)\right],\qquad t\geq0.
-$$
+```
 
 The nonnegative square root is used for $t\geq0$. For signed time, the square-root term must be multiplied by $\mathrm{sgn}(t)$. Near $ta=0$, evaluating the difference under the square root can lose precision.
 
@@ -212,33 +212,33 @@ The nonnegative square root is used for $t\geq0$. For signed time, the square-ro
 
 **Closed-form solution**
 
-$$
+```math
 \begin{aligned}
 R(t)&=\cosh(ta),\\
 S(t)&=a\sinh(ta).
 \end{aligned}
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+\frac{t}{2}D\left[c\left(a+\frac{S(t)}{1+R(t)}\right)\right].
-$$
+```
 
 ### 13. Projected moment hierarchy
 
 **Closed-form solution**
 
-$$
+```math
 M_{j,k}(t)=D\left[\frac{ca^j}{(1+e^{-ta})^k}\right],
 \qquad 1\leq k\leq j.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tM_{1,1}(t).
-$$
+```
 
 A finite closed hierarchy is not generally exact without the appropriate boundary moments.
 
@@ -246,33 +246,33 @@ A finite closed hierarchy is not generally exact without the appropriate boundar
 
 Define the partition
 
-$$
+```math
 D=[D_1\quad D_2],\qquad
-w(t)=\begin{pmatrix}k(t)\\z(t)\end{pmatrix},
+w(t)=[k(t)^{\mathsf T},\,z(t)^{\mathsf T}]^{\mathsf T},
 \qquad X(t)=Dw(t).
-$$
+```
 
 For an invertible square block $D_1$,
 
-$$
+```math
 k(t)=D_1^{-1}\left[X(t)-D_2z(t)\right].
-$$
+```
 
 **Closed-form solution**
 
-$$
+```math
 \begin{aligned}
 w(t)&=\frac{ac}{1+e^{-ta}},\\
 X(t)&=D\left[\frac{ac}{1+e^{-ta}}\right],\\
 z(t)&=[w(t)]_{\mathrm{tail}}.
 \end{aligned}
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tX(t).
-$$
+```
 
 Numerical reconstruction depends on the conditioning of $D_1$. Components with $c_i=0$ have identically zero intermediate output; no division by zero is required in the closed form.
 
@@ -280,40 +280,40 @@ Numerical reconstruction depends on the conditioning of $D_1$. Components with $
 
 **Closed-form solution**
 
-$$
+```math
 \begin{aligned}
 r(t)&=\frac{a}{1+e^{ta}},\\
 w(t)&=\frac{ac}{1+e^{-ta}}.
 \end{aligned}
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tDw(t).
-$$
+```
 
 ### 16. Commuting matrix exponential
 
 Define
 
-$$
+```math
 A=\mathrm{diag}(Gh)=\sum_{j=1}^{n}h_j\,\mathrm{diag}(G_{:,j}).
-$$
+```
 
 The constituent diagonal matrices commute.
 
 **Closed-form solution**
 
-$$
+```math
 L(t)=e^{tA}c.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+tD\left[ac\frac{L(t)}{c+L(t)}\right].
-$$
+```
 
 For a component with $c_i=0$, the corresponding intermediate output is defined to be zero.
 
@@ -321,50 +321,50 @@ For a component with $c_i=0$, the corresponding intermediate output is defined t
 
 **Closed-form solution**
 
-$$
-\begin{pmatrix}P(t)\\Q(t)\end{pmatrix}
+```math
+\begin{bmatrix}P(t)\\Q(t)\end{bmatrix}
 =
-\begin{pmatrix}
+\begin{bmatrix}
 \cosh(tA)&\sinh(tA)\\
 \sinh(tA)&\cosh(tA)
-\end{pmatrix}
-\begin{pmatrix}2c\\0\end{pmatrix}.
-$$
+\end{bmatrix}
+\begin{bmatrix}2c\\0\end{bmatrix}.
+```
 
 Equivalently,
 
-$$
+```math
 P(t)=2c\cosh(ta),\qquad Q(t)=2c\sinh(ta).
-$$
+```
 
 **Invariant**
 
-$$
+```math
 P^2(t)-Q^2(t)=4c^2.
-$$
+```
 
 **Full residual solution**
 
-$$
+```math
 Y(t)=h+\frac{t}{2}D\left[
 ac\left(1+\frac{Q(t)}{P(t)+2c}\right)
 \right].
-$$
+```
 
 Two alternative reconstructions of the intermediate vector are obtained by setting $P=P(1)$ and $Q=Q(1)$:
 
-$$
+```math
 w=ac\frac{P+Q}{2c+P+Q}
-$$
+```
 
 and
 
-$$
+```math
 w=\begin{cases}
-ac\,\dfrac{P+Q}{2c+P+Q},&a\geq0,\\[6pt]
+ac\,\dfrac{P+Q}{2c+P+Q},&a\geq0,\\
 ac\,\dfrac{2c}{2c+P-Q},&a<0.
 \end{cases}
-$$
+```
 
 For all three reconstructions, zero components of $c$ give zero intermediate output.
 
