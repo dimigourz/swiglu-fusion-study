@@ -410,30 +410,30 @@ Here $m$ is the intermediate dimension. The state counts exclude the optional re
 
 ## SwiGLU numerical performance: all 17 formulations
 
-Qwen2.5-1.5B-Instruct, pretrained layer 14, NVIDIA RTX 3500 Ada laptop GPU, FP32, hidden dimension 1536 and intermediate dimension 8960. Complete MLP evaluation with unchanged weights. Three inputs, 50 randomized paired rounds, 20 calls per measurement block. Speedup is the median paired native/candidate timing ratio. Errors are maximum relative MLP output L2 errors across the tested inputs.
+Qwen2.5-1.5B-Instruct, pretrained layer 14, NVIDIA RTX 3500 Ada laptop GPU, FP32, hidden dimension 1536 and intermediate dimension 8960. Complete MLP evaluation with unchanged weights. Two FP32 experiments are reported separately: an initial sequential benchmark (one input, native reference 0.512674 ms), and a subsequent randomized paired benchmark (three inputs, 50 rounds, 20 calls per measurement block). Initial speedups are recomputed from the recorded initial timings; paired speedups are medians of native/candidate timing ratios. Errors are from the paired benchmark and are maximum relative MLP output L2 errors across the tested inputs.
 
-| Form | Representation | Native (ms) | FP32 time (ms) | FP32 speedup | FP32 max relative error |
-|---:|---|---:|---:|---:|---:|
-| 0 | Native duplicate | 0.40768 | 0.40758 | 1.0000x | 0 |
-| 1 | Riccati | 0.40770 | 0.42086 | 0.9686x | 1.605e-7 |
-| 2 | Weighted quadratic | 0.40771 | 0.41265 | 0.9878x | 1.541e-7 |
-| 3 | Affine linear | 0.40761 | 0.41653 | 0.9781x | 1.510e-7 |
-| 4 | Constant forcing | 0.40763 | 0.41705 | 0.9775x | 1.510e-7 |
-| 5 | Logarithmic | 0.40778 | 0.42015 | 0.9709x | 1.685e-7 |
-| 6 | Cubic | 0.40737 | 0.42116 | 0.9679x | 1.805e-7 |
-| 7 | Trigonometric | 0.40771 | 0.42675 | 0.9554x | 1.745e-7 |
-| 8 | Conservative quadratic | 0.40778 | 0.41892 | 0.9734x | 1.615e-7 |
-| 9 | Square-root hyperbolic | 0.40776 | 0.42856 | 0.9515x | 1.659e-7 |
-| 10 | Autonomous quadratic | 0.40773 | 0.42116 | 0.9683x | 1.605e-7 |
-| 11 | Second-order quadratic | 0.40758 | 0.43302 | 0.9410x | 1.855e-7 |
-| 12 | Coupled hyperbolic | 0.40771 | 0.42542 | 0.9592x | 1.634e-7 |
-| 13 | Projected moments | 0.40755 | 0.41265 | 0.9880x | 1.541e-7 |
-| 14 | Partitioned projection | 0.40750 | 0.35509 | **1.1470x** | 2.045e-7 |
-| 15 | Coupled quadratic | 0.40763 | 0.41275 | 0.9881x | 1.541e-7 |
-| 16 | Commuting exponential | 0.40775 | 0.42693 | 0.9551x | 1.683e-7 |
-| 17 | Block exponential | 0.40765 | 0.44301 | 0.9200x | 1.732e-7 |
+| Form | Representation | Initial FP32 time (ms) | Initial speedup | Paired native (ms) | Paired FP32 time (ms) | Paired speedup | Paired max relative error |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 0 | Native duplicate | — | — | 0.40768 | 0.40758 | 1.0000x | 0 |
+| 1 | Riccati | 0.521739 | 0.9826x | 0.40770 | 0.42086 | 0.9686x | 1.605e-7 |
+| 2 | Weighted quadratic | 0.455103 | **1.1265x** | 0.40771 | 0.41265 | 0.9878x | 1.541e-7 |
+| 3 | Affine linear | 0.458986 | **1.1170x** | 0.40761 | 0.41653 | 0.9781x | 1.510e-7 |
+| 4 | Constant forcing | 0.460153 | **1.1141x** | 0.40763 | 0.41705 | 0.9775x | 1.510e-7 |
+| 5 | Logarithmic | 0.462188 | **1.1092x** | 0.40778 | 0.42015 | 0.9709x | 1.685e-7 |
+| 6 | Cubic | 0.462298 | **1.1090x** | 0.40737 | 0.42116 | 0.9679x | 1.805e-7 |
+| 7 | Trigonometric | 0.466072 | **1.1000x** | 0.40771 | 0.42675 | 0.9554x | 1.745e-7 |
+| 8 | Conservative quadratic | 0.460610 | **1.1130x** | 0.40778 | 0.41892 | 0.9734x | 1.615e-7 |
+| 9 | Square-root hyperbolic | 0.469033 | **1.0930x** | 0.40776 | 0.42856 | 0.9515x | 1.659e-7 |
+| 10 | Autonomous quadratic | 0.462249 | **1.1091x** | 0.40773 | 0.42116 | 0.9683x | 1.605e-7 |
+| 11 | Second-order quadratic | 0.472441 | **1.0852x** | 0.40758 | 0.43302 | 0.9410x | 1.855e-7 |
+| 12 | Coupled hyperbolic | 0.466216 | **1.0997x** | 0.40771 | 0.42542 | 0.9592x | 1.634e-7 |
+| 13 | Projected moments | 0.455691 | **1.1250x** | 0.40755 | 0.41265 | 0.9880x | 1.541e-7 |
+| 14 | Partitioned projection | 0.382685 | **1.3397x** | 0.40750 | 0.35509 | **1.1470x** | 2.045e-7 |
+| 15 | Coupled quadratic | 0.417061 | **1.2293x** | 0.40763 | 0.41275 | 0.9881x | 1.541e-7 |
+| 16 | Commuting exponential | 0.427712 | **1.1986x** | 0.40775 | 0.42693 | 0.9551x | 1.683e-7 |
+| 17 | Block exponential | 0.443149 | **1.1569x** | 0.40765 | 0.44301 | 0.9200x | 1.732e-7 |
 
-The native duplicate control has P10/P90 speedup quantiles of 0.9987x/1.0014x. Form 14 has P10/P90 of 1.1411x/1.1523x. The remaining 16 formulations are slower than native. These results measure closed-form endpoint evaluation, not auxiliary-system integration or full-model inference. Wide-range activation tests reveal cancellation in some equivalent expressions.
+In the initial sequential benchmark, 16 of the 17 formulations had apparent speedups, reaching 1.3397x for form 14, 1.2293x for form 15, 1.1986x for form 16 and 1.1569x for form 17. The initial measurements were susceptible to timing drift: even forms 1 and 10, which evaluate the same expression, had different timings. These values are retained as exploratory observations, not confirmed performance gains. The full original terminal log is not archived here; the initial timing column is reconstructed from the recorded experiment timings. The randomized paired experiment provides the stronger controlled comparison. Its native duplicate control has P10/P90 speedup quantiles of 0.9987x/1.0014x. Form 14 has P10/P90 of 1.1411x/1.1523x. In the paired experiment, the remaining 16 formulations are slower than native. These results measure closed-form endpoint evaluation, not auxiliary-system integration or full-model inference. Wide-range activation tests reveal cancellation in some equivalent expressions.
 
 **BF16:** a corresponding complete paired benchmark of all 17 formulations is not available. The separate BF16 fusion results above measure an execution optimization, not the individual analytical representations.
 
