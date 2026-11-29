@@ -21,27 +21,117 @@ For input h, gate G, up U and down D, SwiGLU computes D[(Uh) ⊙ SiLU(Gh)]. The 
 
 Set $a=Gh$, $c=Uh$, and $F(h)=D w$, where all scalar functions and products in $w$ act elementwise. The residual output is $h+F(h)$. The following catalogue consolidates the recovered algebraic endpoints and their equivalent rearrangements. It is not a claim that all seventeen were independently benchmarked or that the original experimental numbering has been recovered.
 
-| # | Representation | Intermediate output $w$ |
-|---:|---|---|
-| 1 | Native SiLU | $c\odot\operatorname{SiLU}(a)$ |
-| 2 | Sigmoid product | $c\odot a\odot\sigma(a)$ |
-| 3 | Exponential denominator | $ca/(1+e^{-a})$ |
-| 4 | Exponential quotient | $ca e^a/(1+e^a)$ |
-| 5 | Sign-stable exponential | $ca\,e^{\min(a,0)}/(1+e^{-|a|})$ |
-| 6 | Complement | $ca(1-\sigma(-a))$ |
-| 7 | Hyperbolic tangent | $ca[1+\tanh(a/2)]/2$ |
-| 8 | Half-angle hyperbolic ratio | $ca[1+\sinh(a/2)/\cosh(a/2)]/2$ |
-| 9 | Square-root reconstruction | $ca[1+s/\sqrt{1+s^2}]/2$, $s=\sinh(a/2)$ |
-| 10 | Sign-stable square-root reconstruction | $ca(1-v)$ for $a\ge0$, $ca v$ otherwise, $v=[2R(R+|s|)]^{-1}$, $R=\sqrt{1+s^2}$ |
-| 11 | Full-angle hyperbolic ratio | $ca[1+\sinh(a)/(1+\cosh(a))]/2$ |
-| 12 | Hyperbolic exponential quotient | $ca[\cosh(a)+\sinh(a)]/[1+\cosh(a)+\sinh(a)]$ |
-| 13 | Even correction | $ca/2+c(a/2)\tanh(a/2)$ |
-| 14 | Split output projection | $F(h)=D_1 w_1+D_2 w_2$, $w=ca\sigma(a)$ and $D=[D_1\;D_2]$ |
-| 15 | Weighted hyperbolic quotient | $ca(P+Q)/(2c+P+Q)$ |
-| 16 | Weighted hyperbolic ratio | $ca[1+Q/(P+2c)]/2$ |
-| 17 | Sign-conditioned weighted quotient | $ca(P+Q)/(2c+P+Q)$ for $a\ge0$; $ca(2c)/(2c+P-Q)$ otherwise |
+### 17 exact algebraic forms
 
-For 15–17, $P=2c\cosh(a)$ and $Q=2c\sinh(a)$; define $w=0$ when $c=0$. For 14 the expression is for the projected output rather than the intermediate vector. These are identities in real arithmetic, not guarantees of bitwise floating-point agreement. In particular, complement and hyperbolic subtraction can lose the negative tail; even sign-conditioned hyperbolic expressions can overflow. The native and sign-stable exponential evaluations avoid many of these issues.
+**1. Native SiLU**
+
+$$
+w=c\odot\mathrm{SiLU}(a)
+$$
+
+**2. Sigmoid product**
+
+$$
+w=c\odot a\odot\sigma(a)
+$$
+
+**3. Exponential denominator**
+
+$$
+w=\frac{ca}{1+e^{-a}}
+$$
+
+**4. Exponential quotient**
+
+$$
+w=\frac{ca e^a}{1+e^a}
+$$
+
+**5. Sign-stable exponential**
+
+$$
+w=\frac{ca\,e^{\min(a,0)}}{1+e^{-\lvert a\rvert}}
+$$
+
+**6. Complement**
+
+$$
+w=ca\left(1-\sigma(-a)\right)
+$$
+
+**7. Hyperbolic tangent**
+
+$$
+w=\frac{ca}{2}\left(1+\tanh\frac{a}{2}\right)
+$$
+
+**8. Half-angle hyperbolic ratio**
+
+$$
+w=\frac{ca}{2}\left(1+\frac{\sinh(a/2)}{\cosh(a/2)}\right)
+$$
+
+**9. Square-root reconstruction**
+
+$$
+w=\frac{ca}{2}\left(1+\frac{s}{\sqrt{1+s^2}}\right),\qquad s=\sinh(a/2)
+$$
+
+**10. Sign-stable square-root reconstruction**
+
+$$
+\begin{aligned} s&=\sinh(a/2),\quad R=\sqrt{1+s^2},\\ v&=\frac{1}{2R(R+\lvert s\rvert)},\\ w&=\begin{cases}ca(1-v),&a\geq 0,\\ ca v,&a<0.\end{cases}\end{aligned}
+$$
+
+**11. Full-angle hyperbolic ratio**
+
+$$
+w=\frac{ca}{2}\left(1+\frac{\sinh(a)}{1+\cosh(a)}\right)
+$$
+
+**12. Hyperbolic exponential quotient**
+
+$$
+w=ca\frac{\cosh(a)+\sinh(a)}{1+\cosh(a)+\sinh(a)}
+$$
+
+**13. Even correction**
+
+$$
+w=\frac{ca}{2}+\frac{ca}{2}\tanh\frac{a}{2}
+$$
+
+**14. Split output projection**
+
+$$
+\begin{aligned} w&=ca\sigma(a),\\ D&=[D_1\quad D_2],\\ F(h)&=D_1w_1+D_2w_2.\end{aligned}
+$$
+
+**15. Weighted hyperbolic quotient**
+
+For the last three forms, define:
+
+$$
+P=2c\cosh(a),\qquad Q=2c\sinh(a)
+$$
+
+$$
+w=ca\frac{P+Q}{2c+P+Q}
+$$
+
+**16. Weighted hyperbolic ratio**
+
+$$
+w=\frac{ca}{2}\left(1+\frac{Q}{P+2c}\right)
+$$
+
+**17. Sign-conditioned weighted quotient**
+
+$$
+w=\begin{cases}ca\,\dfrac{P+Q}{2c+P+Q},&a\geq0,\\[6pt]ca\,\dfrac{2c}{2c+P-Q},&a<0.\end{cases}
+$$
+
+For forms 15–17, define $w=0$ when $c=0$. For 14 the expression is for the projected output rather than the intermediate vector. These are identities in real arithmetic, not guarantees of bitwise floating-point agreement. In particular, complement and hyperbolic subtraction can lose the negative tail; even sign-conditioned hyperbolic expressions can overflow. The native and sign-stable exponential evaluations avoid many of these issues.
 
 ### Finite approximations investigated separately
 
