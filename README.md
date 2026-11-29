@@ -19,119 +19,381 @@ For input h, gate G, up U and down D, SwiGLU computes D[(Uh) ⊙ SiLU(Gh)]. The 
 
 ## Equivalent SwiGLU representations
 
-Set $a=Gh$, $c=Uh$, and $F(h)=D w$, where all scalar functions and products in $w$ act elementwise. The residual output is $h+F(h)$. The following catalogue consolidates the recovered algebraic endpoints and their equivalent rearrangements. It is not a claim that all seventeen were independently benchmarked or that the original experimental numbering has been recovered.
-
-### 17 exact algebraic forms
-
-**1. Native SiLU**
+Let $h\in\mathbb{R}^{n}$ denote the input, with gate and up projections $G,U\in\mathbb{R}^{m\times n}$ and down projection $D\in\mathbb{R}^{n\times m}$.
 
 $$
-w=c\odot\mathrm{SiLU}(a)
+a=Gh,\qquad c=Uh,\qquad \sigma(x)=\frac{1}{1+e^{-x}}.
 $$
 
-**2. Sigmoid product**
+The original SwiGLU and its residual output are
 
 $$
-w=c\odot a\odot\sigma(a)
+F(h)=D\left[c\odot\mathrm{SiLU}(a)\right],
+\qquad
+Y(1)=h+F(h).
 $$
 
-**3. Exponential denominator**
+The following seventeen formulations use auxiliary closed-form solutions evaluated at $t=1$. Products, powers, divisions and scalar functions are componentwise unless a matrix product is indicated. The underlying derivations are omitted.
+
+Each reconstruction is exact in real arithmetic under the stated conditions. The catalogue consolidates the research formulations and reconstructed entries; the historical numbering and individual numerical verification records have not all been independently recovered.
+
+### 1. Quadratic Riccati representation
+
+**Closed-form solution**
 
 $$
-w=\frac{ca}{1+e^{-a}}
+v(t)=\frac{a}{2}\tanh\left(\frac{ta}{2}\right).
 $$
 
-**4. Exponential quotient**
+**Equivalent SwiGLU**
 
 $$
-w=\frac{ca e^a}{1+e^a}
+F(h)=D\left[c\left(\frac{a}{2}+v(1)\right)\right].
 $$
 
-**5. Sign-stable exponential**
+### 2. Weighted quadratic representation
+
+**Closed-form solution**
 
 $$
-w=\frac{ca\,e^{\min(a,0)}}{1+e^{-\lvert a\rvert}}
+w(t)=\frac{ac}{1+e^{-ta}}.
 $$
 
-**6. Complement**
+**Equivalent SwiGLU**
 
 $$
-w=ca\left(1-\sigma(-a)\right)
+F(h)=Dw(1).
 $$
 
-**7. Hyperbolic tangent**
+### 3. Affine linear representation
+
+**Closed-form solution**
 
 $$
-w=\frac{ca}{2}\left(1+\tanh\frac{a}{2}\right)
+r(t)=1+e^{-ta}.
 $$
 
-**8. Half-angle hyperbolic ratio**
+**Equivalent SwiGLU**
 
 $$
-w=\frac{ca}{2}\left(1+\frac{\sinh(a/2)}{\cosh(a/2)}\right)
+F(h)=D\left[\frac{ac}{r(1)}\right].
 $$
 
-**9. Square-root reconstruction**
+### 4. Constant forcing representation
+
+**Closed-form solution**
 
 $$
-w=\frac{ca}{2}\left(1+\frac{s}{\sqrt{1+s^2}}\right),\qquad s=\sinh(a/2)
+p(t)=-ta.
 $$
 
-**10. Sign-stable square-root reconstruction**
+**Equivalent SwiGLU**
 
 $$
-\begin{aligned} s&=\sinh(a/2),\quad R=\sqrt{1+s^2},\\ v&=\frac{1}{2R(R+\lvert s\rvert)},\\ w&=\begin{cases}ca(1-v),&a\geq 0,\\ ca v,&a<0.\end{cases}\end{aligned}
+F(h)=D\left[\frac{ac}{1+e^{p(1)}}\right].
 $$
 
-**11. Full-angle hyperbolic ratio**
+### 5. Logarithmic representation
+
+**Closed-form solution**
 
 $$
-w=\frac{ca}{2}\left(1+\frac{\sinh(a)}{1+\cosh(a)}\right)
+q(t)=\log\left(1+e^{-ta}\right).
 $$
 
-**12. Hyperbolic exponential quotient**
+**Equivalent SwiGLU**
 
 $$
-w=ca\frac{\cosh(a)+\sinh(a)}{1+\cosh(a)+\sinh(a)}
+F(h)=D\left[ac\,e^{-q(1)}\right].
 $$
 
-**13. Even correction**
+### 6. Cubic nonlinear representation
+
+**Closed-form solution**
 
 $$
-w=\frac{ca}{2}+\frac{ca}{2}\tanh\frac{a}{2}
+s(t)=\frac{1}{\sqrt{1+e^{-ta}}}.
 $$
 
-**14. Split output projection**
+**Equivalent SwiGLU**
 
 $$
-\begin{aligned} w&=ca\sigma(a),\\ D&=[D_1\quad D_2],\\ F(h)&=D_1w_1+D_2w_2.\end{aligned}
+F(h)=D\left[ac\,s^2(1)\right].
 $$
 
-**15. Weighted hyperbolic quotient**
+### 7. Trigonometric representation
 
-For the last three forms, define:
-
-$$
-P=2c\cosh(a),\qquad Q=2c\sinh(a)
-$$
+**Closed-form solution**
 
 $$
-w=ca\frac{P+Q}{2c+P+Q}
+\theta(t)=2\arctan\left(e^{ta/2}\right).
 $$
 
-**16. Weighted hyperbolic ratio**
+**Equivalent SwiGLU**
 
 $$
-w=\frac{ca}{2}\left(1+\frac{Q}{P+2c}\right)
+F(h)=\frac{1}{2}D\left[ac\left(1-\cos\theta(1)\right)\right].
 $$
 
-**17. Sign-conditioned weighted quotient**
+### 8. Conservative quadratic representation
+
+**Closed-form solution**
 
 $$
-w=\begin{cases}ca\,\dfrac{P+Q}{2c+P+Q},&a\geq0,\\[6pt]ca\,\dfrac{2c}{2c+P-Q},&a<0.\end{cases}
+\begin{aligned}
+x(t)&=\tanh\left(\frac{ta}{2}\right),\\
+y(t)&=\frac{1}{\cosh(ta/2)}.
+\end{aligned}
 $$
 
-For forms 15–17, define $w=0$ when $c=0$. For 14 the expression is for the projected output rather than the intermediate vector. These are identities in real arithmetic, not guarantees of bitwise floating-point agreement. In particular, complement and hyperbolic subtraction can lose the negative tail; even sign-conditioned hyperbolic expressions can overflow. The native and sign-stable exponential evaluations avoid many of these issues.
+**Invariant**
+
+$$
+x^2(t)+y^2(t)=1.
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=\frac{1}{2}D\left[ac(1+x(1))\right].
+$$
+
+### 9. Square-root hyperbolic representation
+
+**Closed-form solution**
+
+$$
+u(t)=\sinh\left(\frac{ta}{2}\right).
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=\frac{1}{2}D\left[ac\left(1+
+\frac{u(1)}{\sqrt{1+u^2(1)}}\right)\right].
+$$
+
+### 10. Autonomous quadratic representation
+
+**Closed-form solution**
+
+$$
+\begin{aligned}
+z(t)&=\frac{a}{2}\tanh\left(\frac{ta}{2}\right),\\
+p(t)&=\frac{a^2}{4\cosh^2(ta/2)}.
+\end{aligned}
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=D\left[c\left(\frac{a}{2}+z(1)\right)\right].
+$$
+
+### 11. Second-order quadratic representation
+
+**Closed-form solution**
+
+$$
+p_0=\frac{a^2}{4},\qquad
+p(t)=\frac{p_0}{\cosh^2(ta/2)}.
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=D\left[c\left(\frac{a}{2}+\sqrt{p_0-p(1)}\right)\right].
+$$
+
+The nonnegative square root is used at $t=1$.
+
+### 12. Coupled hyperbolic representation
+
+**Closed-form solution**
+
+$$
+\begin{aligned}
+R(t)&=\cosh(ta),\\
+S(t)&=a\sinh(ta).
+\end{aligned}
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=\frac{1}{2}D\left[c\left(a+\frac{S(1)}{1+R(1)}\right)\right].
+$$
+
+### 13. Projected moment hierarchy
+
+**Closed-form solution**
+
+$$
+M_{j,k}(t)=D\left[\frac{ca^j}{(1+e^{-ta})^k}\right],
+\qquad 1\leq k\leq j.
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=M_{1,1}(1).
+$$
+
+A finite closed hierarchy is not generally exact without the appropriate boundary moments.
+
+### 14. Partitioned projection and inverse reconstruction
+
+Define the partition
+
+$$
+D=[D_1\quad D_2],\qquad
+w(t)=\begin{pmatrix}k(t)\\z(t)\end{pmatrix},
+\qquad X(t)=Dw(t).
+$$
+
+For an invertible square block $D_1$,
+
+$$
+k(t)=D_1^{-1}\left[X(t)-D_2z(t)\right].
+$$
+
+**Closed-form solution**
+
+$$
+\begin{aligned}
+w(t)&=\frac{ac}{1+e^{-ta}},\\
+X(t)&=D\left[\frac{ac}{1+e^{-ta}}\right],\\
+z(t)&=[w(t)]_{\mathrm{tail}}.
+\end{aligned}
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=X(1).
+$$
+
+Numerical reconstruction depends on the conditioning of $D_1$.
+
+### 15. Coupled quadratic lifting
+
+**Closed-form solution**
+
+$$
+\begin{aligned}
+r(t)&=\frac{a}{1+e^{ta}},\\
+w(t)&=\frac{ac}{1+e^{-ta}}.
+\end{aligned}
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=Dw(1).
+$$
+
+### 16. Commuting matrix exponential
+
+Define
+
+$$
+A=\mathrm{diag}(Gh)=\sum_{j=1}^{n}h_j\,\mathrm{diag}(G_{:,j}).
+$$
+
+The constituent diagonal matrices commute.
+
+**Closed-form solution**
+
+$$
+L(t)=e^{tA}c.
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=D\left[ac\frac{L(1)}{c+L(1)}\right].
+$$
+
+For a component with $c_i=0$, the corresponding intermediate output is defined to be zero.
+
+### 17. Coupled linear block matrix exponential
+
+**Closed-form solution**
+
+$$
+\begin{pmatrix}P(t)\\Q(t)\end{pmatrix}
+=
+\begin{pmatrix}
+\cosh(tA)&\sinh(tA)\\
+\sinh(tA)&\cosh(tA)
+\end{pmatrix}
+\begin{pmatrix}2c\\0\end{pmatrix}.
+$$
+
+Equivalently,
+
+$$
+P(t)=2c\cosh(ta),\qquad Q(t)=2c\sinh(ta).
+$$
+
+**Invariant**
+
+$$
+P^2(t)-Q^2(t)=4c^2.
+$$
+
+**Equivalent SwiGLU**
+
+$$
+F(h)=\frac{1}{2}D\left[
+ac\left(1+\frac{Q(1)}{P(1)+2c}\right)
+\right].
+$$
+
+Two alternative reconstructions of the intermediate vector are obtained by setting $P=P(1)$ and $Q=Q(1)$:
+
+$$
+w=ac\frac{P+Q}{2c+P+Q}
+$$
+
+and
+
+$$
+w=\begin{cases}
+ac\,\dfrac{P+Q}{2c+P+Q},&a\geq0,\\[6pt]
+ac\,\dfrac{2c}{2c+P-Q},&a<0.
+\end{cases}
+$$
+
+For all three reconstructions, zero components of $c$ give zero intermediate output.
+
+### Classification
+
+Here $m$ is the intermediate dimension. The state counts exclude the optional residual output.
+
+| Form | Mathematical structure | State dimension |
+|---:|---|---:|
+| 1 | Quadratic Riccati | m |
+| 2 | Weighted quadratic | m |
+| 3 | Affine linear | m |
+| 4 | Constant forcing | m |
+| 5 | Logarithmic nonlinear | m |
+| 6 | Cubic polynomial | m |
+| 7 | Trigonometric nonlinear | m |
+| 8 | Conservative quadratic | 2m |
+| 9 | Linear second-order | 2m |
+| 10 | Autonomous quadratic | 2m |
+| 11 | Quadratic second-order | 2m |
+| 12 | Coupled linear hyperbolic | 2m |
+| 13 | Projected moment hierarchy | Infinite |
+| 14 | Partitioned projected quadratic | m |
+| 15 | Coupled quadratic | 2m |
+| 16 | Commuting matrix exponential | m |
+| 17 | Block matrix exponential | 2m |
+
+### Numerical considerations
+
+Mathematical equivalence does not guarantee bitwise floating-point agreement. Hyperbolic expressions can overflow, subtraction can cause cancellation, and inverse reconstruction can be ill-conditioned. These formulations do not necessarily reduce computational cost. The reported fusion benchmark is a separate execution optimization, not a measured acceleration of all seventeen forms.
 
 ### Finite approximations investigated separately
 
