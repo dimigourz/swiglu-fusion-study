@@ -1,6 +1,7 @@
-"""Candidate reproduction of graph-mode fusion, not the historical full_graph_test.py.
-Patch the class before engine initialization/capture. API version sensitive.
-Run native and fused in separate processes, then use compare_results.py.
+"""Experimental vLLM graph-mode fusion benchmark.
+The MLP class is patched before engine initialization and graph capture.
+Run native and fused modes in separate processes and compare the JSON outputs.
+Compatibility depends on the vLLM version; reproduction of the historical measurements has not been validated.
 """
 import os
 os.environ['VLLM_ENABLE_V1_MULTIPROCESSING']='0'
@@ -25,7 +26,7 @@ def main():
     def snapshot(model):
         return fingerprint(model.parameters())
     def get_hash():
-        if not hasattr(engine,'apply_model'): raise RuntimeError('This vLLM version lacks apply_model; adapt explicitly before benchmarking.')
+        if not hasattr(engine,'apply_model'): raise RuntimeError('The installed vLLM version does not expose apply_model.')
         return engine.apply_model(snapshot)[0]
     before=get_hash(); prompts=['Explain the difference between a neural network and a differential equation.','A train travels 180 km in 2 hours and 120 km in 3 hours. Find its average speed.','Calculate simple interest on $300 at 75% per year for 3 years.']
     params=SamplingParams(temperature=0,max_tokens=a.tokens,ignore_eos=True,detokenize=False)
