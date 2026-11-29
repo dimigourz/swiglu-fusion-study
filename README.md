@@ -12,6 +12,21 @@ Mathematical reformulations of SwiGLU, inference-time operator fusion and exact 
 
 The results were obtained from experiments on pretrained Qwen2.5 models using the hardware and precision settings specified above. Standalone throughput includes prefill and generation, with matched precision across implementations. Two additional BF16 prompts yielded throughput improvements of 7.95% and 9.93%, with matching token prefixes of 34 and 1 tokens, respectively. In FP32, the unfused control achieved 70.381 tok/s, corresponding to an additional fusion gain of 5.68%. The vLLM CUDA graph experiment verified weight equality and graph replay; its original benchmark script is not included in this repository. Eager-mode experiments showed throughput regressions. The reported speedups and token agreement are specific to the tested configurations.
 
+
+## Overall computational findings
+
+| Approach | Result | Scope |
+|---|---|---|
+| CUDA graph fusion | 1.0193x | Qwen2.5-3B BF16; 128 matching generated tokens |
+| Standalone fusion | 1.0803x | Qwen2.5-1.5B BF16; one prompt with 128 matching tokens; other prompts diverged |
+| Standalone FP32 fusion | 1.4537x versus original baseline; 1.0568x versus unfused control | One prompt, 128 matching tokens |
+| Exact coefficient reuse | 4.38x slower than native | Isolated GPU MLPs; arithmetic savings offset by memory/indexing overhead |
+| Cross-layer explicit bridges | Increased arithmetic and storage | Residual MLPs, without attention or normalization |
+| Seventeen equivalent SwiGLU representations | Real-arithmetic equivalence; floating-point differences | Analytical catalogue and endpoint verification below |
+| Partitioned down-projection | 1.1623x FP32; no BF16 gain | Three isolated pretrained MLP layers |
+| Finite moment approximations | No acceleration in tested implementations | Polynomial, POD and Krylov diagnostics; not end-to-end inference |
+
+
 ## Method
 
 For input h, gate G, up U and down D, SwiGLU computes D[(Uh) ⊙ SiLU(Gh)]. The fused implementation joins the gate/up products and activation in one GPU kernel, followed by the down projection. This retains the original weights and does not decrease dense projection MACs. The lookup experiment separately factors W = AB, where B contains distinct absolute coefficients per input column and A stores signed indices. It is exact in real arithmetic but incurs irregular memory access.
@@ -391,6 +406,33 @@ Here $m$ is the intermediate dimension. The state counts exclude the optional re
 | 15 | Coupled quadratic | 2m |
 | 16 | Commuting matrix exponential | m |
 | 17 | Block matrix exponential | 2m |
+
+
+
+## SwiGLU numerical performance: FP32 and BF16
+
+Qwen2.5-1.5B-Instruct, NVIDIA RTX 3500 Ada laptop GPU, intermediate dimension 8960, hidden dimension 1536. Native SiLU and unchanged pretrained weights. The down-projection is evaluated either as one dense product or as a sum of products over column partitions. Randomized paired timing, 20 rounds, layers 0, 14 and 27; speedups are geometric means of layer median paired ratios.
+
+| Down-projection partition | FP32 speedup | FP32 max relative error | BF16 speedup | BF16 max relative error |
+|---|---:|---:|---:|---:|
+| Native duplicate | 0.9999x | 0 | 1.0000x | 0 |
+| 1280 + 7680 | **1.1623x** | 2.184e-7 | 0.9767x | 3.155e-3 |
+| 1024 + 7936 | 1.1602x | 1.644e-7 | 0.9789x | 3.006e-3 |
+| 1536 + 7424 | 1.1599x | 1.851e-7 | 0.9778x | 3.119e-3 |
+| 1792 + 7168 | 1.1546x | 2.327e-7 | 0.9884x | 3.138e-3 |
+| 6144 + 2816 | 1.1098x | 1.871e-7 | **0.9897x** | 2.987e-3 |
+| 4480 + 4480 | 0.9755x | 3.317e-7 | 0.9732x | 2.902e-3 |
+
+**FP32:** best partition improves isolated MLP throughput by 16.23% (13.96% latency reduction); layer speedups 1.1649x, 1.1626x and 1.1596x. **BF16:** every tested partition is slower than native; even the best loses 1.03% throughput. Separate partial-output rounding can explain the larger BF16 differences. Hardware kernel selection is a hypothesis, not a profiled conclusion. The views share weight storage; temporary allocations are possible. No full-model speedup is established by this sweep.
+
+```bash
+python benchmarks/benchmark_partition.py --dtype float32
+python benchmarks/benchmark_partition.py --dtype bfloat16
+```
+
+### Closed-form verification in FP32
+
+A separate paired experiment on layer 14 (three inputs, 50 randomized rounds of 20 calls) found native duplicate 1.0000x; form 14 1.1470x with maximum relative error 2.045e-7; native partition views 1.1636x with error 1.891e-7. All other analytical endpoint implementations were slower than native (0.9200x–0.9881x). The 17 forms had maximum relative MLP errors of approximately 1.5e-7–2.05e-7 on these inputs. This is not a BF16 verification of all 17 forms; no corresponding paired BF16 catalogue results are reported. Wide-range activation tests expose cancellation in some equivalent expressions.
 
 
 ## Verification of the seventeen closed-form representations
