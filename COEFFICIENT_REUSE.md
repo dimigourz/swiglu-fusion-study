@@ -1,4 +1,28 @@
-# Exact coefficient reuse: arithmetic and storage cost
+# Exact coefficient reuse
+
+## Formulation
+
+The residual SwiGLU is
+
+```math
+Y=h+D[(Uh)\odot(Gh)\odot\sigma(Gh)].
+```
+
+For each input column, a shared dictionary of distinct absolute coefficients of $G$ and $U$ is constructed. The dictionary operator $B$ computes the corresponding products with the input, while $A_G$ and $A_U$ perform signed selections and summations. Applying the same construction independently to $D$ gives the exact factorizations
+
+```math
+G=A_GB,\qquad U=A_UB,\qquad D=A_DB_D.
+```
+
+Defining $p=Bh$ and substituting gives
+
+```math
+\boxed{Y=h+A_DB_D[(A_Up)\odot(A_Gp)\odot\sigma(A_Gp)].}
+```
+
+The factors are constructed offline without additional weight quantization. The representation is exact in real arithmetic.
+
+## Arithmetic, storage and timing
 
 Let n=1536, m=8960 for Qwen2.5-1.5B. One SwiGLU has three dense projections, with 3mn=41,287,680 MACs and 6mn=82,575,360 bytes of BF16 weights. Fusion preserves both counts but can reduce kernel launches and intermediate memory transfers. A MAC is not the same as two independently scheduled GPU instructions.
 
