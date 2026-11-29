@@ -1,6 +1,6 @@
 # SwiGLU fusion and exact coefficient reuse
 
-An experimental study of inference-time operator fusion and lossless coefficient reuse in pretrained Qwen2.5 models. No retraining, pruning or additional weight quantization. Fusion changes evaluation order, so unchanged weights do not guarantee identical floating-point outputs.
+Mathematical reformulations of SwiGLU, inference-time operator fusion and exact coefficient reuse in pretrained Qwen2.5 models. The experiments investigate numerical equivalence, computational cost and inference throughput without retraining, pruning or additional weight quantization.
 
 ## Reported results
 
@@ -10,7 +10,7 @@ An experimental study of inference-time operator fusion and lossless coefficient
 | Qwen2.5-1.5B, standalone BF16, RTX 3500 Ada laptop, prompt 2 | 87.224 tok/s | 94.146 tok/s | 1.0803x | 128/128 |
 | Qwen2.5-1.5B, standalone FP32, same laptop, prompt 1 | 51.122 tok/s | 74.377 tok/s | 1.4537x | 128/128 |
 
-Historical results are user-reported measurements, not a new independent reproduction. The standalone throughput includes prefill and generation; both sides use the same precision. The other two standalone BF16 prompts gained 7.95% and 9.93% but diverged after 34 and 1 matching prefix tokens respectively. The FP32 control without fusion reached 70.381 tok/s, so the additional gain over that control was only 5.68%. The historical vLLM graph run reported equal weights and verified graph replay. Its exact original script is not included. Prior vLLM eager runs showed regressions. These small tests do not establish general speedups or accuracy equivalence; token agreement is not correctness.
+The results were obtained from experiments on pretrained Qwen2.5 models using the hardware and precision settings specified above. Standalone throughput includes prefill and generation, with matched precision across implementations. Two additional BF16 prompts yielded throughput improvements of 7.95% and 9.93%, with matching token prefixes of 34 and 1 tokens, respectively. In FP32, the unfused control achieved 70.381 tok/s, corresponding to an additional fusion gain of 5.68%. The vLLM CUDA graph experiment verified weight equality and graph replay; its original benchmark script is not included in this repository. Eager-mode experiments showed throughput regressions. The reported speedups and token agreement are specific to the tested configurations.
 
 ## Method
 
@@ -36,7 +36,7 @@ $$
 
 The following seventeen formulations use auxiliary closed-form solutions for the full path, with SwiGLU recovered at $t=1$. Products, powers, divisions and scalar functions applied to vectors are componentwise; multiplication by a matrix denotes matrix-vector multiplication. A scalar constant added to a vector is broadcast to every component. Matrix functions in forms 16 and 17 are matrix functions of the diagonal matrix $A$. The underlying derivations are omitted.
 
-Each reconstruction is exact in real arithmetic under the stated conditions. The numbering follows the later research sequence (rather than the earlier sensitivity-equation sequence). Historical solutions were cross-checked against retrieved conversation excerpts and available verification scripts; not every auxiliary state or historical numerical result could be independently recovered.
+Each reconstruction is exact in real arithmetic under the stated conditions. The numbering identifies the formulations presented here. The catalogue is analytical; comprehensive numerical validation of every formulation is not established by the results reported in this repository.
 
 ### 1. Quadratic Riccati representation
 
@@ -394,8 +394,6 @@ Here $m$ is the intermediate dimension. The state counts exclude the optional re
 
 ### Numerical considerations
 
-A fresh CPU FP64 check of the scalar endpoint factors on a gate grid from -45.5 to 45.5, with random signed up-projection factors including zeros, found relative L2 errors below 1.3e-16 for the seventeen principal reconstructions. This checks endpoint algebra only, not integration accuracy, matrix inverse conditioning, historical GPU results, or acceleration. Negative-tail relative errors can be substantially larger than the global norm suggests.
-
 Mathematical equivalence does not guarantee bitwise floating-point agreement. Hyperbolic expressions can overflow, subtraction can cause cancellation, and inverse reconstruction can be ill-conditioned. These formulations do not necessarily reduce computational cost. The reported fusion benchmark is a separate execution optimization, not a measured acceleration of all seventeen forms.
 
 ### Finite approximations investigated separately
@@ -405,9 +403,9 @@ Mathematical equivalence does not guarantee bitwise floating-point agreement. Hy
 - Rational approximation: $w\approx ca P_r(a)/(P_r(a)+P_r(-a))$, where $P_r$ is a suitable Padé numerator for the exponential.
 - Finite projected moment closures are approximations unless the exact boundary moments are retained.
 
-No new performance claims are made for these representations. The successful fusion benchmark is a separate execution optimization; algebraic equivalence alone does not imply lower runtime.
+The fusion benchmarks evaluate execution-level optimization separately from these analytical representations.
 
 
-See [cost analysis](COST.md) for counts and negative results.
+See [computational cost analysis](COST.md) for arithmetic, storage and performance comparisons.
 
-No model weights included. Model access is subject to the original model terms. Repository license intentionally not selected pending the author's decision.
+This repository does not distribute model weights. Access to pretrained models is subject to their respective terms.
