@@ -484,6 +484,6 @@ Mathematical equivalence does not guarantee bitwise floating-point agreement. Hy
 The fusion benchmarks evaluate execution-level optimization separately from these analytical representations.
 
 
-See [computational cost analysis](COST.md) for arithmetic, storage and performance comparisons.
+See [exact coefficient reuse](COEFFICIENT_REUSE.md) for the separate arithmetic, storage and performance analysis.
 
 This repository does not distribute model weights. Access to pretrained models is subject to their respective terms.
