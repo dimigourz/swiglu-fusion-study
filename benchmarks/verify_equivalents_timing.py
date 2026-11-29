@@ -191,8 +191,8 @@ def verify(G,U,D,args):
         writer.writeheader();writer.writerows(rows)
     print('Raw paired measurements:',args.csv)
     print('P10/P90 describe measured variability, not confidence intervals.')
-    print('Check native duplicate and identical pairs 01/10, 02/13/15, 03/04 before claiming speedups.')
-    print('This benchmark measures repeated eager MLP evaluation, not CUDA graphs or full-model throughput.')
+    print('Timing controls: native duplicate; equivalent implementations 01/10, 02/13/15 and 03/04.')
+    print('Timing scope: repeated eager MLP evaluation.')
 
 
 @torch.inference_mode()
