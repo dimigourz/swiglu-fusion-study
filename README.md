@@ -1,6 +1,6 @@
 # SwiGLU fusion and exact coefficient reuse
 
-Mathematical reformulations of SwiGLU, inference-time operator fusion and exact coefficient reuse in pretrained Qwen2.5 models. The experiments investigate numerical equivalence, computational cost and inference throughput without retraining, pruning or additional weight quantization.
+Numerical and computational study of seventeen equivalent SwiGLU representations, GPU kernel fusion and coefficient reuse in pretrained Qwen2.5 models. All experiments use the original weights without retraining, pruning or additional quantization.
 
 ## Reported results
 
@@ -10,26 +10,19 @@ Mathematical reformulations of SwiGLU, inference-time operator fusion and exact 
 | Qwen2.5-1.5B, standalone BF16, RTX 3500 Ada laptop, prompt 2 | 87.224 tok/s | 94.146 tok/s | 1.0803x | 128/128 |
 | Qwen2.5-1.5B, standalone FP32, same laptop, prompt 1 | 51.122 tok/s | 74.377 tok/s | 1.4537x | 128/128 |
 
-The results were obtained from experiments on pretrained Qwen2.5 models using the hardware and precision settings specified above. Standalone throughput includes prefill and generation, with matched precision across implementations. Two additional BF16 prompts yielded throughput improvements of 7.95% and 9.93%, with matching token prefixes of 34 and 1 tokens, respectively. In FP32, the unfused control achieved 70.381 tok/s, corresponding to an additional fusion gain of 5.68%. The vLLM CUDA graph experiment verified weight equality and graph replay; its original benchmark script is not included in this repository. Eager-mode experiments showed throughput regressions. The reported speedups and token agreement are specific to the tested configurations.
+Standalone throughput includes prefill and generation. Two other BF16 prompts yielded speedups of 1.0795x and 1.0993x, with matching token prefixes of 34 and 1 tokens, respectively. The FP32 unfused control achieved 70.381 tok/s; fusion improved throughput by 5.68% relative to that control. The vLLM CUDA graph experiment verified weight equality and graph replay. Its original benchmark script is unavailable; the included vLLM script is an unvalidated reproduction. Eager-mode tests were slower than native. These results apply to the configurations and prompts tested.
 
-
-## Overall computational findings
+## Other computational experiments
 
 | Approach | Result | Scope |
 |---|---|---|
-| CUDA graph fusion | 1.0193x | Qwen2.5-3B BF16; 128 matching generated tokens |
-| Standalone fusion | 1.0803x | Qwen2.5-1.5B BF16; one prompt with 128 matching tokens; other prompts diverged |
-| Standalone FP32 fusion | 1.4537x versus original baseline; 1.0568x versus unfused control | One prompt, 128 matching tokens |
 | Exact coefficient reuse | 4.38x slower than native | Isolated GPU MLPs; arithmetic savings offset by memory/indexing overhead |
 | Cross-layer explicit bridges | Increased arithmetic and storage | Residual MLPs, without attention or normalization |
-| Seventeen equivalent SwiGLU representations | Real-arithmetic equivalence; floating-point differences | Analytical catalogue and endpoint verification below |
 | Finite moment approximations | No acceleration in tested implementations | Polynomial, POD and Krylov diagnostics; not end-to-end inference |
-
 
 ## Method
 
-For input h, gate G, up U and down D, SwiGLU computes D[(Uh) ⊙ SiLU(Gh)]. The fused implementation joins the gate/up products and activation in one GPU kernel, followed by the down projection. This retains the original weights and does not decrease dense projection MACs. The lookup experiment separately factors W = AB, where B contains distinct absolute coefficients per input column and A stores signed indices. It is exact in real arithmetic but incurs irregular memory access.
-
+For input $h$ and projection matrices $G$, $U$ and $D$, SwiGLU evaluates $D[(Uh)\odot\mathrm{SiLU}(Gh)]$. The fused implementation evaluates the gate and up projections and the activation in one GPU kernel, followed by the down projection. The dense projection MAC count is unchanged. Coefficient reuse represents a weight matrix as $W=AB$, where $B$ contains the distinct absolute coefficients per input column and $A$ encodes signed indices. This factorization is exact in real arithmetic but introduces irregular memory access.
 
 ## Equivalent SwiGLU representations
 
@@ -48,9 +41,7 @@ Y(t)=h+tD\left[\frac{ac}{1+e^{-ta}}\right],
 \qquad F(h)=Y(1)-h.
 ```
 
-The following seventeen formulations use auxiliary closed-form solutions for the full path, with SwiGLU recovered at $t=1$. Products, powers, divisions and scalar functions applied to vectors are componentwise; multiplication by a matrix denotes matrix-vector multiplication. A scalar constant added to a vector is broadcast to every component. Matrix functions in forms 16 and 17 are matrix functions of the diagonal matrix $A$. The underlying derivations are omitted.
-
-Each reconstruction is exact in real arithmetic under the stated conditions. The numbering identifies the formulations presented here. The catalogue is analytical; comprehensive numerical validation of every formulation is not established by the results reported in this repository.
+The following representations recover SwiGLU at $t=1$ and are exact in real arithmetic under the stated conditions. Vector products, powers, divisions and scalar functions are componentwise; matrix products have their usual meaning. Scalar constants are broadcast. Forms 16 and 17 use matrix functions of the diagonal matrix $A$. Numerical tests are reported below.
 
 ### 1. Quadratic Riccati representation
 
@@ -406,11 +397,9 @@ Here $m$ is the intermediate dimension. The state counts exclude the optional re
 | 16 | Commuting matrix exponential | m |
 | 17 | Block matrix exponential | 2m |
 
-
-
 ## SwiGLU numerical performance: all 17 formulations
 
-Qwen2.5-1.5B-Instruct, pretrained layer 14, NVIDIA RTX 3500 Ada laptop GPU, FP32, hidden dimension 1536 and intermediate dimension 8960. Complete eager MLP evaluation with unchanged weights. Two randomized paired AB/BA benchmark runs, each with three inputs, 50 rounds and 20 calls per measurement block. Timings, P10/P90 and errors are from the second run; both runs' median paired speedup ratios are shown. P10/P90 describe measured variability, not confidence intervals. Errors are maximum relative MLP output errors across the tested inputs.
+FP32 benchmarks use layer 14 of Qwen2.5-1.5B-Instruct on an NVIDIA RTX 3500 Ada laptop GPU ($n=1536$, $m=8960$). Each of the two randomized paired AB/BA runs comprises three synthetic inputs, 50 rounds and 20 calls per timed block. Timings, P10/P90 quantiles and maximum relative output errors are from run 2. Speedups are medians of paired native-to-candidate timing ratios. P10/P90 are empirical quantiles, not confidence intervals.
 
 | Form | Representation | Native (ms) | Candidate (ms) | FP32 speedup (run 1) | FP32 speedup (run 2) | P10 / P90 (run 2) | Max relative error |
 |---:|---|---:|---:|---:|---:|---:|---:|
@@ -433,9 +422,9 @@ Qwen2.5-1.5B-Instruct, pretrained layer 14, NVIDIA RTX 3500 Ada laptop GPU, FP32
 | 16 | Commuting exponential | 0.40794 | 0.42699 | 0.9551x | 0.9556x | 0.9531 / 0.9579 | 1.683e-7 |
 | 17 | Block exponential | 0.40776 | 0.44337 | 0.9200x | 0.9201x | 0.9171 / 0.9241 | 1.732e-7 |
 
-Form 14 achieves 1.1462x–1.1470x speedup in the two runs (14.62%–14.70% higher isolated MLP throughput). The other 16 formulations are slower than native in both runs. Relative output errors range from 1.510e-7 to 2.045e-7 across the seventeen forms on these inputs. Native duplicate timing is approximately 1.0x in both runs. The earlier sequential timings are excluded because they are susceptible to timing drift. These results measure closed-form endpoint evaluation, not auxiliary-system integration or full-model inference. Wide-range activation tests reveal cancellation in some equivalent expressions.
+Form 14 achieves 1.1462x–1.1470x speedup in the two runs (14.62%–14.70% higher isolated MLP throughput). The other 16 formulations are slower than native in both runs. Relative output errors range from 1.510e-7 to 2.045e-7 across the seventeen forms on these inputs. Native duplicate timing is approximately 1.0x in both runs. Sequential timings are excluded because of timing drift. The measurements cover closed-form MLP evaluation only. Wide-range activation tests reveal cancellation in some equivalent expressions.
 
-**BF16:** a corresponding complete paired benchmark of all 17 formulations is not available. The separate BF16 fusion results above measure an execution optimization, not the individual analytical representations.
+A complete BF16 comparison of the seventeen representations is not available. The BF16 fusion benchmarks are separate experiments.
 
 ## Reproducing the reported SwiGLU timings
 
@@ -460,7 +449,7 @@ Repeat the command with a different CSV filename to retain a second run. The scr
 
 ### Separate numerical verification and gate-range stress test
 
-[verify_equivalents.py](benchmarks/verify_equivalents.py) is the earlier verification script. It checks the analytical reconstructions, including their numerical behavior on a dense gate grid. Its sequential timings are not the source of the reported performance table.
+[verify_equivalents.py](benchmarks/verify_equivalents.py) evaluates the analytical expressions and their numerical stability over a dense gate grid. Its sequential timings are excluded from the performance table.
 
 ```bash
 python benchmarks/verify_equivalents.py --device cpu --dtype float64
@@ -472,7 +461,7 @@ Both scripts evaluate the closed-form endpoints, not auxiliary-system integratio
 
 ### Numerical considerations
 
-Mathematical equivalence does not guarantee bitwise floating-point agreement. Hyperbolic expressions can overflow, subtraction can cause cancellation, and inverse reconstruction can be ill-conditioned. These formulations do not necessarily reduce computational cost. The reported fusion benchmark is a separate execution optimization, not a measured acceleration of all seventeen forms.
+Mathematical equivalence does not guarantee bitwise floating-point agreement. Hyperbolic expressions can overflow, subtraction can cause cancellation, and inverse reconstruction can be ill-conditioned. These formulations do not necessarily reduce computational cost. Fusion is an independent kernel-level optimization.
 
 ### Finite approximations investigated separately
 
@@ -480,9 +469,6 @@ Mathematical equivalence does not guarantee bitwise floating-point agreement. Hy
 - Hyperbolic polynomial truncation: replace $\sinh$ and/or $\cosh$ in the formulas above by finite Taylor polynomials; optional scaling and repeated squaring approximate the exponential quotient.
 - Rational approximation: $w\approx ca P_r(a)/(P_r(a)+P_r(-a))$, where $P_r$ is a suitable Padé numerator for the exponential.
 - Finite projected moment closures are approximations unless the exact boundary moments are retained.
-
-The fusion benchmarks evaluate execution-level optimization separately from these analytical representations.
-
 
 See [exact coefficient reuse](COEFFICIENT_REUSE.md) for the separate arithmetic, storage and performance analysis.
 
