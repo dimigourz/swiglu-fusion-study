@@ -1,5 +1,5 @@
 """Single-token SwiGLU fusion, unchanged weights; real arithmetic equivalence.
-Kernel based on the earlier Vast comparison. Does not assert bitwise output equality.
+Floating-point output may differ from the native implementation.
 """
 import torch
 import torch.nn.functional as F
