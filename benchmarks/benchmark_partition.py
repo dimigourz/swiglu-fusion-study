@@ -63,7 +63,7 @@ def sweep(G,U,D,layer,args,writer,fh):
         w=F.silu(G@inputs[j])*(U@inputs[j]) if args.scope=='mlp' else ws[j]
         if cuts is None: return D@w
         bounds=(0,)+cuts+(m,)
-        # Slice inside timed code, as in the previously successful views implementation.
+        # Include view construction in the timed evaluation.
         y=D[:,bounds[0]:bounds[1]]@w[bounds[0]:bounds[1]]
         for a,b in zip(bounds[1:-1],bounds[2:]):
             y=y+D[:,a:b]@w[a:b]
@@ -143,6 +143,6 @@ def main():
             rank.append((math.exp(statistics.mean(math.log(x) for x in ss)),min(ss),max(r[7] for r in rows),name))
         for mean,worst,err,name in sorted(rank,reverse=True): print(f'{name:36s} {mean:8.4f}x worst={worst:.4f}x max_rel={err:.3e}')
     print('CSV:',args.csv)
-    print('P10/P90 are variability quantiles, not confidence intervals. Views share weight storage; runtime may use temporary copies. No end-to-end inference claims.')
+    print('P10/P90 are empirical quantiles, not confidence intervals. Views share weight storage; temporary copies may be allocated. Timing scope: isolated operator evaluation.')
 
 if __name__=='__main__': main()
