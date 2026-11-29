@@ -23,7 +23,6 @@ The results were obtained from experiments on pretrained Qwen2.5 models using th
 | Exact coefficient reuse | 4.38x slower than native | Isolated GPU MLPs; arithmetic savings offset by memory/indexing overhead |
 | Cross-layer explicit bridges | Increased arithmetic and storage | Residual MLPs, without attention or normalization |
 | Seventeen equivalent SwiGLU representations | Real-arithmetic equivalence; floating-point differences | Analytical catalogue and endpoint verification below |
-| Partitioned down-projection | 1.1623x FP32; no BF16 gain | Three isolated pretrained MLP layers |
 | Finite moment approximations | No acceleration in tested implementations | Polynomial, POD and Krylov diagnostics; not end-to-end inference |
 
 
@@ -409,31 +408,34 @@ Here $m$ is the intermediate dimension. The state counts exclude the optional re
 
 
 
-## SwiGLU numerical performance: FP32 and BF16
+## SwiGLU numerical performance: all 17 formulations
 
-Qwen2.5-1.5B-Instruct, NVIDIA RTX 3500 Ada laptop GPU, intermediate dimension 8960, hidden dimension 1536. Native SiLU and unchanged pretrained weights. The down-projection is evaluated either as one dense product or as a sum of products over column partitions. Randomized paired timing, 20 rounds, layers 0, 14 and 27; speedups are geometric means of layer median paired ratios.
+Qwen2.5-1.5B-Instruct, pretrained layer 14, NVIDIA RTX 3500 Ada laptop GPU, FP32, hidden dimension 1536 and intermediate dimension 8960. Complete MLP evaluation with unchanged weights. Three inputs, 50 randomized paired rounds, 20 calls per measurement block. Speedup is the median paired native/candidate timing ratio. Errors are maximum relative MLP output L2 errors across the tested inputs.
 
-| Down-projection partition | FP32 speedup | FP32 max relative error | BF16 speedup | BF16 max relative error |
-|---|---:|---:|---:|---:|
-| Native duplicate | 0.9999x | 0 | 1.0000x | 0 |
-| 1280 + 7680 | **1.1623x** | 2.184e-7 | 0.9767x | 3.155e-3 |
-| 1024 + 7936 | 1.1602x | 1.644e-7 | 0.9789x | 3.006e-3 |
-| 1536 + 7424 | 1.1599x | 1.851e-7 | 0.9778x | 3.119e-3 |
-| 1792 + 7168 | 1.1546x | 2.327e-7 | 0.9884x | 3.138e-3 |
-| 6144 + 2816 | 1.1098x | 1.871e-7 | **0.9897x** | 2.987e-3 |
-| 4480 + 4480 | 0.9755x | 3.317e-7 | 0.9732x | 2.902e-3 |
+| Form | Representation | Native (ms) | FP32 time (ms) | FP32 speedup | FP32 max relative error |
+|---:|---|---:|---:|---:|---:|
+| 0 | Native duplicate | 0.40768 | 0.40758 | 1.0000x | 0 |
+| 1 | Riccati | 0.40770 | 0.42086 | 0.9686x | 1.605e-7 |
+| 2 | Weighted quadratic | 0.40771 | 0.41265 | 0.9878x | 1.541e-7 |
+| 3 | Affine linear | 0.40761 | 0.41653 | 0.9781x | 1.510e-7 |
+| 4 | Constant forcing | 0.40763 | 0.41705 | 0.9775x | 1.510e-7 |
+| 5 | Logarithmic | 0.40778 | 0.42015 | 0.9709x | 1.685e-7 |
+| 6 | Cubic | 0.40737 | 0.42116 | 0.9679x | 1.805e-7 |
+| 7 | Trigonometric | 0.40771 | 0.42675 | 0.9554x | 1.745e-7 |
+| 8 | Conservative quadratic | 0.40778 | 0.41892 | 0.9734x | 1.615e-7 |
+| 9 | Square-root hyperbolic | 0.40776 | 0.42856 | 0.9515x | 1.659e-7 |
+| 10 | Autonomous quadratic | 0.40773 | 0.42116 | 0.9683x | 1.605e-7 |
+| 11 | Second-order quadratic | 0.40758 | 0.43302 | 0.9410x | 1.855e-7 |
+| 12 | Coupled hyperbolic | 0.40771 | 0.42542 | 0.9592x | 1.634e-7 |
+| 13 | Projected moments | 0.40755 | 0.41265 | 0.9880x | 1.541e-7 |
+| 14 | Partitioned projection | 0.40750 | 0.35509 | **1.1470x** | 2.045e-7 |
+| 15 | Coupled quadratic | 0.40763 | 0.41275 | 0.9881x | 1.541e-7 |
+| 16 | Commuting exponential | 0.40775 | 0.42693 | 0.9551x | 1.683e-7 |
+| 17 | Block exponential | 0.40765 | 0.44301 | 0.9200x | 1.732e-7 |
 
-**FP32:** best partition improves isolated MLP throughput by 16.23% (13.96% latency reduction); layer speedups 1.1649x, 1.1626x and 1.1596x. **BF16:** every tested partition is slower than native; even the best loses 1.03% throughput. Separate partial-output rounding can explain the larger BF16 differences. Hardware kernel selection is a hypothesis, not a profiled conclusion. The views share weight storage; temporary allocations are possible. No full-model speedup is established by this sweep.
+The native duplicate control has P10/P90 speedup quantiles of 0.9987x/1.0014x. Form 14 has P10/P90 of 1.1411x/1.1523x. The remaining 16 formulations are slower than native. These results measure closed-form endpoint evaluation, not auxiliary-system integration or full-model inference. Wide-range activation tests reveal cancellation in some equivalent expressions.
 
-```bash
-python benchmarks/benchmark_partition.py --dtype float32
-python benchmarks/benchmark_partition.py --dtype bfloat16
-```
-
-### Closed-form verification in FP32
-
-A separate paired experiment on layer 14 (three inputs, 50 randomized rounds of 20 calls) found native duplicate 1.0000x; form 14 1.1470x with maximum relative error 2.045e-7; native partition views 1.1636x with error 1.891e-7. All other analytical endpoint implementations were slower than native (0.9200x–0.9881x). The 17 forms had maximum relative MLP errors of approximately 1.5e-7–2.05e-7 on these inputs. This is not a BF16 verification of all 17 forms; no corresponding paired BF16 catalogue results are reported. Wide-range activation tests expose cancellation in some equivalent expressions.
-
+**BF16:** a corresponding complete paired benchmark of all 17 formulations is not available. The separate BF16 fusion results above measure an execution optimization, not the individual analytical representations.
 
 ## Verification of the seventeen closed-form representations
 
