@@ -437,32 +437,38 @@ Form 14 achieves 1.1462x–1.1470x speedup in the two runs (14.62%–14.70% high
 
 **BF16:** a corresponding complete paired benchmark of all 17 formulations is not available. The separate BF16 fusion results above measure an execution optimization, not the individual analytical representations.
 
-## Verification of the seventeen closed-form representations
+## Reproducing the reported SwiGLU timings
 
-The verification script compares the analytical reconstructions with native SwiGLU, reporting relative errors, execution times and numerical stability.
+The table above was produced by [verify_equivalents_timing.py](benchmarks/verify_equivalents_timing.py), which measures the complete eager MLP (all three projections) using randomized paired AB/BA comparisons. Install PyTorch with CUDA support and Transformers.
 
-Install PyTorch (and Transformers for pretrained-model tests).
+### Pretrained Qwen2.5 weights — reported FP32 configuration
 
-### Synthetic matrices
+```bash
+python benchmarks/verify_equivalents_timing.py \
+    --device cuda \
+    --dtype float32 \
+    --model Qwen/Qwen2.5-1.5B-Instruct \
+    --layer 14 \
+    --repeats 50 \
+    --inner 20 \
+    --inputs 3 \
+    --seed 42 \
+    --csv paired_timing.csv
+```
+
+Repeat the command with a different CSV filename to retain a second run. The script disables TF32 for the CUDA matmul comparison, warms up all methods, reports median paired speedup, P10/P90, wall-clock speedup and maximum relative output error, and saves the individual timing pairs. The generated hidden inputs are synthetic; the weights are pretrained. Auxiliary controls 18–21 are also printed, but the table reports the native duplicate and the 17 analytical representations only.
+
+### Separate numerical verification and gate-range stress test
+
+[verify_equivalents.py](benchmarks/verify_equivalents.py) is the earlier verification script. It checks the analytical reconstructions, including their numerical behavior on a dense gate grid. Its sequential timings are not the source of the reported performance table.
 
 ```bash
 python benchmarks/verify_equivalents.py --device cpu --dtype float64
-```
-
-### Qwen-sized synthetic matrices
-
-```bash
 python benchmarks/verify_equivalents.py --device cuda --dtype float32 --n 1536 --m 8960
+python benchmarks/verify_equivalents.py --device cuda --dtype float32 --model Qwen/Qwen2.5-1.5B-Instruct --layer 14
 ```
 
-### Pretrained Qwen2.5 weights
-
-```bash
-python benchmarks/verify_equivalents.py --device cuda --dtype float32 --model Qwen/Qwen2.5-1.5B-Instruct --layer 0
-```
-
-The benchmark measures complete MLP evaluations, including all three projections. It also evaluates the intermediate reconstruction on a dense gate grid. The projected-moment and partitioned representations are evaluated using their closed forms; this is not a numerical integration benchmark or an end-to-end language-model generation benchmark.
-
+Both scripts evaluate the closed-form endpoints, not auxiliary-system integration or end-to-end language-model generation.
 
 ### Numerical considerations
 
