@@ -162,7 +162,7 @@ def main():
     h=torch.randn(G.shape[1],device=device,dtype=dtype)
     verify(G,U,D,h,args.repeats)
     stress(dtype,device)
-    print("Timing includes the three projections; no ODE integration or training.")
+    print("Timing scope: three dense projections and closed-form activation evaluation.")
     print("Forms 13-15 evaluate their closed-form endpoints, not the full auxiliary systems.")
 
 if __name__=="__main__":
