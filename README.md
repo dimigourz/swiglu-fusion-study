@@ -30,12 +30,13 @@ The original SwiGLU and its residual output are
 $$
 F(h)=D\left[c\odot\mathrm{SiLU}(a)\right],
 \qquad
-Y(1)=h+F(h).
+Y(t)=h+tD\left[\frac{ac}{1+e^{-ta}}\right],
+\qquad F(h)=Y(1)-h.
 $$
 
-The following seventeen formulations use auxiliary closed-form solutions evaluated at $t=1$. Products, powers, divisions and scalar functions are componentwise unless a matrix product is indicated. The underlying derivations are omitted.
+The following seventeen formulations use auxiliary closed-form solutions for the full path, with SwiGLU recovered at $t=1$. Products, powers, divisions and scalar functions applied to vectors are componentwise; multiplication by a matrix denotes matrix-vector multiplication. A scalar constant added to a vector is broadcast to every component. Matrix functions in forms 16 and 17 are matrix functions of the diagonal matrix $A$. The underlying derivations are omitted.
 
-Each reconstruction is exact in real arithmetic under the stated conditions. The catalogue consolidates the research formulations and reconstructed entries; the historical numbering and individual numerical verification records have not all been independently recovered.
+Each reconstruction is exact in real arithmetic under the stated conditions. The numbering follows the later research sequence (rather than the earlier sensitivity-equation sequence). Historical solutions were cross-checked against retrieved conversation excerpts and available verification scripts; not every auxiliary state or historical numerical result could be independently recovered.
 
 ### 1. Quadratic Riccati representation
 
@@ -45,10 +46,10 @@ $$
 v(t)=\frac{a}{2}\tanh\left(\frac{ta}{2}\right).
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[c\left(\frac{a}{2}+v(1)\right)\right].
+Y(t)=h+tD\left[c\left(\frac{a}{2}+v(t)\right)\right].
 $$
 
 ### 2. Weighted quadratic representation
@@ -59,10 +60,10 @@ $$
 w(t)=\frac{ac}{1+e^{-ta}}.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=Dw(1).
+Y(t)=h+tDw(t).
 $$
 
 ### 3. Affine linear representation
@@ -73,10 +74,10 @@ $$
 r(t)=1+e^{-ta}.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[\frac{ac}{r(1)}\right].
+Y(t)=h+tD\left[\frac{ac}{r(t)}\right].
 $$
 
 ### 4. Constant forcing representation
@@ -87,10 +88,10 @@ $$
 p(t)=-ta.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[\frac{ac}{1+e^{p(1)}}\right].
+Y(t)=h+tD\left[\frac{ac}{1+e^{p(t)}}\right].
 $$
 
 ### 5. Logarithmic representation
@@ -101,10 +102,10 @@ $$
 q(t)=\log\left(1+e^{-ta}\right).
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[ac\,e^{-q(1)}\right].
+Y(t)=h+tD\left[ac\,e^{-q(t)}\right].
 $$
 
 ### 6. Cubic nonlinear representation
@@ -115,10 +116,10 @@ $$
 s(t)=\frac{1}{\sqrt{1+e^{-ta}}}.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[ac\,s^2(1)\right].
+Y(t)=h+tD\left[ac\,s^2(t)\right].
 $$
 
 ### 7. Trigonometric representation
@@ -129,10 +130,10 @@ $$
 \theta(t)=2\arctan\left(e^{ta/2}\right).
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=\frac{1}{2}D\left[ac\left(1-\cos\theta(1)\right)\right].
+Y(t)=h+\frac{t}{2}D\left[ac\left(1-\cos\theta(t)\right)\right].
 $$
 
 ### 8. Conservative quadratic representation
@@ -152,10 +153,10 @@ $$
 x^2(t)+y^2(t)=1.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=\frac{1}{2}D\left[ac(1+x(1))\right].
+Y(t)=h+\frac{t}{2}D\left[ac(1+x(t))\right].
 $$
 
 ### 9. Square-root hyperbolic representation
@@ -166,11 +167,11 @@ $$
 u(t)=\sinh\left(\frac{ta}{2}\right).
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=\frac{1}{2}D\left[ac\left(1+
-\frac{u(1)}{\sqrt{1+u^2(1)}}\right)\right].
+Y(t)=h+\frac{t}{2}D\left[ac\left(1+
+\frac{u(t)}{\sqrt{1+u^2(t)}}\right)\right].
 $$
 
 ### 10. Autonomous quadratic representation
@@ -184,10 +185,10 @@ p(t)&=\frac{a^2}{4\cosh^2(ta/2)}.
 \end{aligned}
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[c\left(\frac{a}{2}+z(1)\right)\right].
+Y(t)=h+tD\left[c\left(\frac{a}{2}+z(t)\right)\right].
 $$
 
 ### 11. Second-order quadratic representation
@@ -199,13 +200,13 @@ p_0=\frac{a^2}{4},\qquad
 p(t)=\frac{p_0}{\cosh^2(ta/2)}.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[c\left(\frac{a}{2}+\sqrt{p_0-p(1)}\right)\right].
+Y(t)=h+tD\left[c\left(\frac{a}{2}+\sqrt{p_0-p(t)}\right)\right],\qquad t\geq0.
 $$
 
-The nonnegative square root is used at $t=1$.
+The nonnegative square root is used for $t\geq0$. For signed time, the square-root term must be multiplied by $\mathrm{sgn}(t)$. Near $ta=0$, evaluating the difference under the square root can lose precision.
 
 ### 12. Coupled hyperbolic representation
 
@@ -218,10 +219,10 @@ S(t)&=a\sinh(ta).
 \end{aligned}
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=\frac{1}{2}D\left[c\left(a+\frac{S(1)}{1+R(1)}\right)\right].
+Y(t)=h+\frac{t}{2}D\left[c\left(a+\frac{S(t)}{1+R(t)}\right)\right].
 $$
 
 ### 13. Projected moment hierarchy
@@ -233,10 +234,10 @@ M_{j,k}(t)=D\left[\frac{ca^j}{(1+e^{-ta})^k}\right],
 \qquad 1\leq k\leq j.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=M_{1,1}(1).
+Y(t)=h+tM_{1,1}(t).
 $$
 
 A finite closed hierarchy is not generally exact without the appropriate boundary moments.
@@ -267,13 +268,13 @@ z(t)&=[w(t)]_{\mathrm{tail}}.
 \end{aligned}
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=X(1).
+Y(t)=h+tX(t).
 $$
 
-Numerical reconstruction depends on the conditioning of $D_1$.
+Numerical reconstruction depends on the conditioning of $D_1$. Components with $c_i=0$ have identically zero intermediate output; no division by zero is required in the closed form.
 
 ### 15. Coupled quadratic lifting
 
@@ -286,10 +287,10 @@ w(t)&=\frac{ac}{1+e^{-ta}}.
 \end{aligned}
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=Dw(1).
+Y(t)=h+tDw(t).
 $$
 
 ### 16. Commuting matrix exponential
@@ -308,10 +309,10 @@ $$
 L(t)=e^{tA}c.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=D\left[ac\frac{L(1)}{c+L(1)}\right].
+Y(t)=h+tD\left[ac\frac{L(t)}{c+L(t)}\right].
 $$
 
 For a component with $c_i=0$, the corresponding intermediate output is defined to be zero.
@@ -342,11 +343,11 @@ $$
 P^2(t)-Q^2(t)=4c^2.
 $$
 
-**Equivalent SwiGLU**
+**Full residual solution**
 
 $$
-F(h)=\frac{1}{2}D\left[
-ac\left(1+\frac{Q(1)}{P(1)+2c}\right)
+Y(t)=h+\frac{t}{2}D\left[
+ac\left(1+\frac{Q(t)}{P(t)+2c}\right)
 \right].
 $$
 
@@ -369,7 +370,7 @@ For all three reconstructions, zero components of $c$ give zero intermediate out
 
 ### Classification
 
-Here $m$ is the intermediate dimension. The state counts exclude the optional residual output.
+Here $m$ is the intermediate dimension. The state counts exclude the optional residual output and refer to the corresponding auxiliary systems, not necessarily the number of variables needed to evaluate the closed forms.
 
 | Form | Mathematical structure | State dimension |
 |---:|---|---:|
@@ -392,6 +393,8 @@ Here $m$ is the intermediate dimension. The state counts exclude the optional re
 | 17 | Block matrix exponential | 2m |
 
 ### Numerical considerations
+
+A fresh CPU FP64 check of the scalar endpoint factors on a gate grid from -45.5 to 45.5, with random signed up-projection factors including zeros, found relative L2 errors below 1.3e-16 for the seventeen principal reconstructions. This checks endpoint algebra only, not integration accuracy, matrix inverse conditioning, historical GPU results, or acceleration. Negative-tail relative errors can be substantially larger than the global norm suggests.
 
 Mathematical equivalence does not guarantee bitwise floating-point agreement. Hyperbolic expressions can overflow, subtraction can cause cancellation, and inverse reconstruction can be ill-conditioned. These formulations do not necessarily reduce computational cost. The reported fusion benchmark is a separate execution optimization, not a measured acceleration of all seventeen forms.
 
