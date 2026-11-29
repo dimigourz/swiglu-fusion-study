@@ -1,0 +1,3 @@
+model,gpu,mode,precision,method,tokens_per_second,speedup,generated_token_agreement,graph_replay_verified,source
+Qwen2.5-3B-Instruct,RTX 6000 Ada,CUDA graph,BF16,native,119.921,1,1,true,reported historical run
+Qwen2.5-3B-Instruct,RTX 6000 Ada,CUDA graph,BF16,fused,122.232,1.01927,1,true,reported historical run
