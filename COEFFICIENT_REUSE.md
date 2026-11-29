@@ -1,6 +1,6 @@
 # Exact coefficient reuse: arithmetic and storage cost
 
-Let n=1536, m=8960 for Qwen2.5-1.5B. One SwiGLU has three dense projections, with 3mn=41,287,680 MACs and 6mn=82,575,360 bytes of BF16 weights. Fusion changes neither. It can reduce kernel launches, intermediate writes and reads. A MAC is not the same as two independently scheduled GPU instructions.
+Let n=1536, m=8960 for Qwen2.5-1.5B. One SwiGLU has three dense projections, with 3mn=41,287,680 MACs and 6mn=82,575,360 bytes of BF16 weights. Fusion preserves both counts but can reduce kernel launches and intermediate memory transfers. A MAC is not the same as two independently scheduled GPU instructions.
 
 For coefficient reuse, one multiplication is computed per distinct absolute weight per column. Layer 0 gate/up needs 1,785,281 products and down 5,539,021, or 7,324,302 total, an ideal reduction of 82.26% of projection scalar multiplications. The ideal summations still require 41,268,224 additions (excluding nonlinearity and residual). Native scalar projection count is 82,555,904; ideal lookup count is 48,592,526 (1.699x ratio). Sign, gather, indexing, padding and scheduling overhead are excluded; actual GPU instruction counts differ.
 
@@ -15,4 +15,4 @@ Packed permanent weights+codebooks are 76.580 MB (7.26% smaller); actual peak me
 
 Two-layer joint dictionaries reduced the initial product count by about 43.6% compared with separate initial dictionaries, but only for projections on the same input. Explicit bridges W2 D1 add 2m² MACs and 642.25 MB FP32 storage, making the two-layer method slower. Three layers require three bridges; 9mn+6m²=605,552,640 MACs vs 123,863,040 sequential. A common stored dictionary does not imply common online products when layer inputs differ. These bridge experiments isolate residual MLPs, not full transformer blocks with attention and RMSNorm.
 
-Conclusion: fewer mathematical operations do not guarantee faster GPU inference. Keep fusion as the promising execution path; treat the exact lookup factorization as a documented negative performance result.
+The reduction in scalar multiplications did not translate into lower GPU execution time. The measured lookup implementations were slower than native dense projections.
