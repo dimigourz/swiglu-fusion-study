@@ -392,6 +392,34 @@ Here $m$ is the intermediate dimension. The state counts exclude the optional re
 | 16 | Commuting matrix exponential | m |
 | 17 | Block matrix exponential | 2m |
 
+
+## Verification of the seventeen closed-form representations
+
+The verification script compares the analytical reconstructions with native SwiGLU, reporting relative errors, execution times and numerical stability.
+
+Install PyTorch (and Transformers for pretrained-model tests).
+
+### Synthetic matrices
+
+```bash
+python benchmarks/verify_equivalents.py --device cpu --dtype float64
+```
+
+### Qwen-sized synthetic matrices
+
+```bash
+python benchmarks/verify_equivalents.py --device cuda --dtype float32 --n 1536 --m 8960
+```
+
+### Pretrained Qwen2.5 weights
+
+```bash
+python benchmarks/verify_equivalents.py --device cuda --dtype float32 --model Qwen/Qwen2.5-1.5B-Instruct --layer 0
+```
+
+The benchmark measures complete MLP evaluations, including all three projections. It also evaluates the intermediate reconstruction on a dense gate grid. The projected-moment and partitioned representations are evaluated using their closed forms; this is not a numerical integration benchmark or an end-to-end language-model generation benchmark.
+
+
 ### Numerical considerations
 
 Mathematical equivalence does not guarantee bitwise floating-point agreement. Hyperbolic expressions can overflow, subtraction can cause cancellation, and inverse reconstruction can be ill-conditioned. These formulations do not necessarily reduce computational cost. The reported fusion benchmark is a separate execution optimization, not a measured acceleration of all seventeen forms.
