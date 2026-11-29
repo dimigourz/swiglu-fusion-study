@@ -1,4 +1,4 @@
-"""Transformers without vLLM: pure MLP fusion; matched baseline, KV cache on."""
+"""Hugging Face Transformers benchmark of MLP fusion with KV caching and matched precision."""
 import argparse, json, statistics, time
 from types import MethodType
 import torch
