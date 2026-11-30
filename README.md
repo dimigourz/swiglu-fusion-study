@@ -12,9 +12,26 @@ Numerical and computational study of seventeen equivalent SwiGLU representations
 | Qwen2.5-1.5B, standalone BF16, RTX 3500 Ada laptop, prompt 2 | 87.224 tok/s | 94.146 tok/s | 1.0803x | 128/128 |
 | Qwen2.5-1.5B, standalone FP32, same laptop, prompt 1 | 51.122 tok/s | 74.377 tok/s | 1.4537x | 128/128 |
 
-Standalone throughput includes prefill and generation. Two other BF16 prompts yielded speedups of 1.0795x and 1.0993x, with matching token prefixes of 34 and 1 tokens, respectively. The FP32 unfused control achieved 70.381 tok/s; fusion improved throughput by 5.68% relative to that control. The vLLM CUDA graph experiment verified weight equality and graph replay. The original [benchmark driver](benchmarks/full_graph_test.py) has been recovered; its dependency `benchmark.py` (kernel and model-inspection helpers) remains unavailable. [vllm_graph.py](benchmarks/vllm_graph.py) is an unvalidated reproduction. Eager-mode tests were slower than native. These results apply to the configurations and prompts tested.
+Standalone throughput includes prefill and generation. Two other BF16 prompts yielded speedups of 1.0795x and 1.0993x, with matching token prefixes of 34 and 1 tokens, respectively. The FP32 unfused control achieved 70.381 tok/s; fusion improved throughput by 5.68% relative to that control. The vLLM CUDA graph experiment verified weight equality and graph replay. The original [benchmark driver](benchmarks/full_graph_test.py) and its [kernel and inspection helpers](benchmarks/benchmark.py) are included. [vllm_graph.py](benchmarks/vllm_graph.py) is an alternative, unvalidated implementation. Eager-mode tests were slower than native. These results apply to the configurations and prompts tested.
 
 The 7B and 14B measurements aggregate two independent rounds with five measured generations per method per round and reversed process order. Weight checks and CUDA graph replay passed in both rounds. Generated-token agreement was 21.09% and 30.47%, respectively; output accuracy was not evaluated. The 3B hybrid-B control achieved 120.481 tok/s (1.00466x). See [historical vLLM results](results/vllm_historical.csv). The graph driver uses batch size one and `FULL_DECODE_ONLY` capture; it is not a concurrent-serving benchmark.
+
+## Reproducing the vLLM CUDA graph experiment
+
+The original Vast.ai benchmark uses BF16, a single GPU, batch size one, three warm-up generations and five timed generations of 128 tokens each. Single-token MLP calls are captured with `FULL_DECODE_ONLY`. Prefill uses the native MLP. The driver checks weight hashes before and after execution, records capture counters and tests whether timed decoding bypasses Python MLP dispatch.
+
+With compatible versions of PyTorch, Triton, Transformers and vLLM installed:
+
+```bash
+cd benchmarks
+export VLLM_ENABLE_V1_MULTIPROCESSING=0
+export TOKENIZERS_PARALLELISM=false
+for method in native ours hybrid-B; do
+    python -u full_graph_test.py "$method"
+done
+```
+
+The JSON files contain generation times, token sequences, stability indicators, MLP weight hashes and graph-replay checks. Compare the MLP hashes and token sequences across processes. Exact historical dependency versions have not been recovered, and the archived scripts have not been rerun after recovery.
 
 ## Other computational experiments
 
