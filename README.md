@@ -7,10 +7,14 @@ Numerical and computational study of seventeen equivalent SwiGLU representations
 | Experiment | Baseline | Candidate | Speedup | Token equality |
 |---|---:|---:|---:|---|
 | Qwen2.5-3B, vLLM CUDA graphs, BF16, RTX 6000 Ada | 119.921 tok/s | 122.232 tok/s | 1.0193x | 128/128 |
+| Qwen2.5-7B, vLLM CUDA graphs, BF16, RTX 6000 Ada | 58.140 tok/s | 58.602 tok/s | 1.00794x | 21.09% |
+| Qwen2.5-14B, vLLM CUDA graphs, BF16, RTX 6000 Ada | 30.038 tok/s | 30.268 tok/s | 1.00767x | 30.47% |
 | Qwen2.5-1.5B, standalone BF16, RTX 3500 Ada laptop, prompt 2 | 87.224 tok/s | 94.146 tok/s | 1.0803x | 128/128 |
 | Qwen2.5-1.5B, standalone FP32, same laptop, prompt 1 | 51.122 tok/s | 74.377 tok/s | 1.4537x | 128/128 |
 
-Standalone throughput includes prefill and generation. Two other BF16 prompts yielded speedups of 1.0795x and 1.0993x, with matching token prefixes of 34 and 1 tokens, respectively. The FP32 unfused control achieved 70.381 tok/s; fusion improved throughput by 5.68% relative to that control. The vLLM CUDA graph experiment verified weight equality and graph replay. Its original benchmark script is unavailable; the included vLLM script is an unvalidated reproduction. Eager-mode tests were slower than native. These results apply to the configurations and prompts tested.
+Standalone throughput includes prefill and generation. Two other BF16 prompts yielded speedups of 1.0795x and 1.0993x, with matching token prefixes of 34 and 1 tokens, respectively. The FP32 unfused control achieved 70.381 tok/s; fusion improved throughput by 5.68% relative to that control. The vLLM CUDA graph experiment verified weight equality and graph replay. The original [benchmark driver](benchmarks/full_graph_test.py) has been recovered; its dependency `benchmark.py` (kernel and model-inspection helpers) remains unavailable. [vllm_graph.py](benchmarks/vllm_graph.py) is an unvalidated reproduction. Eager-mode tests were slower than native. These results apply to the configurations and prompts tested.
+
+The 7B and 14B measurements aggregate two independent rounds with five measured generations per method per round and reversed process order. Weight checks and CUDA graph replay passed in both rounds. Generated-token agreement was 21.09% and 30.47%, respectively; output accuracy was not evaluated. The 3B hybrid-B control achieved 120.481 tok/s (1.00466x). See [historical vLLM results](results/vllm_historical.csv). The graph driver uses batch size one and `FULL_DECODE_ONLY` capture; it is not a concurrent-serving benchmark.
 
 ## Other computational experiments
 
